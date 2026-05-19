@@ -1,0 +1,49 @@
+"use client";
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '@/lib/db';
+import { Card } from '@/components/ui/card';
+import { TrendingUp, AlertTriangle, Users, Wallet } from 'lucide-react';
+
+export default function Dashboard() {
+  const hoje = new Date().setHours(0,0,0,0);
+  
+  const vendasHoje = useLiveQuery(() => 
+    db.vendas.where('created_at').above(new Date(hoje)).toArray()
+  ) || [];
+
+  const stockBaixo = useLiveQuery(() => 
+    db.produtos.filter(p => p.stock_atual <= p.stock_minimo).toArray()
+  ) || [];
+
+  const totalVendas = vendasHoje.reduce((acc, v) => acc + v.total, 0);
+  const totalLucro = vendasHoje.reduce((acc, v) => acc + v.lucro, 0);
+  const totalFiado = vendasHoje.filter(v => v.tipo === 'fiado').reduce((acc, v) => acc + v.total, 0);
+
+  return (
+    <div className="p-4 grid grid-cols-2 gap-4">
+      <Card className="p-4 flex flex-col items-center justify-center text-center">
+        <TrendingUp className="text-green-500 mb-2" />
+        <span className="text-xs text-muted-foreground uppercase">Vendas Hoje</span>
+        <span className="text-xl font-bold">{totalVendas} Kz</span>
+      </Card>
+
+      <Card className="p-4 flex flex-col items-center justify-center text-center">
+        <Wallet className="text-blue-500 mb-2" />
+        <span className="text-xs text-muted-foreground uppercase">Lucro Hoje</span>
+        <span className="text-xl font-bold">{totalLucro} Kz</span>
+      </Card>
+
+      <Card className="p-4 flex flex-col items-center justify-center text-center">
+        <AlertTriangle className="text-red-500 mb-2" />
+        <span className="text-xs text-muted-foreground uppercase">Stock Baixo</span>
+        <span className="text-xl font-bold text-red-600">{stockBaixo.length} Itens</span>
+      </Card>
+
+      <Card className="p-4 flex flex-col items-center justify-center text-center">
+        <Users className="text-orange-500 mb-2" />
+        <span className="text-xs text-muted-foreground uppercase">Total Fiado</span>
+        <span className="text-xl font-bold text-orange-600">{totalFiado} Kz</span>
+      </Card>
+    </div>
+  );
+}

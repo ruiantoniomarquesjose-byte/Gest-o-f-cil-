@@ -1,0 +1,92 @@
+"use client";
+import { useState, useEffect } from 'react';
+import { db } from '@/lib/db';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { ShoppingCart, User, Calendar } from 'lucide-react';
+import { toast } from 'sonner';
+
+export default function VendaPage() {
+  const [carrinho, setCarrinho] = useState<any[]>([]);
+  const [busca, setBusca] = useState('');
+  const [produtos, setProdutos] = useState<any[]>([]);
+  const [isFiado, setIsFiado] = useState(false);
+  const [cliente, setCliente] = useState('');
+
+  const total = carrinho.reduce((acc, item) => acc + item.preco_venda, 0);
+
+  useEffect(() => {
+    db.produtos.toArray().then(setProdutos);
+  }, []);
+
+  const finalizarVenda = async (tipo: 'dinheiro' | 'fiado') => {
+    if (carrinho.length === 0) return;
+
+    const novaVenda = {
+      total,
+      lucro: total * 0.3, // Simplificação para o MVP
+      tipo,
+      cliente_nome: tipo === 'fiado' ? cliente : 'Consumidor Final',
+      created_at: new Date(),
+      sincronizado: 0
+    };
+
+    await db.vendas.add(novaVenda);
+    
+    // Atualizar stock localmente
+    for (const item of carrinho) {
+      await db.produtos.where('id').equals(item.id).modify(p => {
+        p.stock_atual -= 1;
+        p.sincronizado = 0;
+      });
+    }
+
+    setCarrinho([]);
+    setCliente('');
+    setIsFiado(false);
+    toast.success("Venda registada!");
+  };
+
+  return (
+    <div className="p-4 pb-24 space-y-4">
+      <h1 className="text-2xl font-bold">Venda Rápida</h1>
+      
+      <Input 
+        placeholder="Procurar produto..." 
+        className="text-lg h-12"
+        onChange={(e) => setBusca(e.target.value)}
+      />
+
+      <div className="grid grid-cols-2 gap-2">
+        {produtos.filter(p => p.nome.toLowerCase().includes(busca.toLowerCase())).map(p => (
+          <Card key={p.id} className="p-4 active:scale-95 transition-transform" onClick={() => setCarrinho([...carrinho, p])}>
+            <p className="font-bold">{p.nome}</p>
+            <p className="text-green-600">{p.preco_venda} Kz</p>
+          </Card>
+        ))}
+      </div>
+
+      {carrinho.length > 0 && (
+        <div className="fixed bottom-20 left-0 right-0 p-4 bg-white border-t shadow-lg animate-in slide-in-from-bottom">
+          <div className="flex justify-between items-center mb-4">
+            <span className="text-xl font-bold">Total: {total} Kz</span>
+            <Button variant="outline" onClick={() => setCarrinho([])}>Limpar</Button>
+          </div>
+
+          {!isFiado ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Button className="h-14 text-lg bg-green-600" onClick={() => finalizarVenda('dinheiro')}>Pagar Agora</Button>
+              <Button className="h-14 text-lg bg-orange-500" onClick={() => setIsFiado(true)}>Fiado</Button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Input placeholder="Nome do Cliente" value={cliente} onChange={e => setCliente(e.target.value)} className="h-12" />
+              <Button className="w-full h-14 bg-orange-600" onClick={() => finalizarVenda('fiado')}>Confirmar Fiado</Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,21 @@
+gestao-facil/
+├── app/
+│   ├── (auth)/login/page.tsx
+│   ├── (dashboard)/layout.tsx
+│   ├── (dashboard)/page.tsx        <-- Dashboard
+│   ├── (dashboard)/stock/page.tsx   <-- Gestão de Stock
+│   ├── (dashboard)/venda/page.tsx   <-- Ponto de Venda
+│   ├── layout.tsx
+│   └── globals.css
+├── components/
+│   ├── ui/ (shadcn components)
+│   ├── Scanner.tsx
+│   ├── SyncStatus.tsx
+│   └── BottomNav.tsx
+├── lib/
+│   ├── db.ts        <-- Dexie.js (Offline DB)
+│   ├── supabase.ts  <-- Client Supabase
+│   └── sync.ts      <-- Lógica de Sincronização
+├── public/
+├── package.json
+└── tailwind.config.ts
